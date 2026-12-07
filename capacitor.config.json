@@ -1,0 +1,6 @@
+{
+  "appId": "com.folio.reader",
+  "appName": "Folio",
+  "webDir": "dist",
+  "android": { "adjustMarginsForEdgeToEdge": "auto" }
+}
