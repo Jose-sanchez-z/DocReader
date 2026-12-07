@@ -26,3 +26,5 @@ La biblioteca utiliza IndexedDB para guardar una copia de los archivos y su prog
 2. Guarda un marcador, cambia de página, vuelve a la biblioteca y reabre el documento. Comprueba la posición y las citas.
 3. Activa el modo privado y abre un archivo nuevo. Regresa a la biblioteca y reinicia la aplicación para verificar que el archivo no aparece en Recientes.
 4. Abre un panel y pulsa Atrás. La primera pulsación cierra el panel, la siguiente vuelve a la biblioteca y la última minimiza Folio.
+
+La acción **Prueba de apertura en Android** comprueba el contenido de un TXT abierto por intent y de un PDF recibido por la misma actividad. Ejecuta ambas lecturas en modo avión y verifica las tres pulsaciones de Atrás. Para repetirla en un emulador local, activa el modo avión y ejecuta `./gradlew :app:connectedDebugAndroidTest` desde `android/` después de `npm run android`.

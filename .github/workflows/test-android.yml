@@ -1,0 +1,48 @@
+name: Prueba de apertura en Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'android/app/src/**'
+      - 'src/native.js'
+      - 'src/Reader.vue'
+      - 'src/App.vue'
+      - '.github/workflows/test-android.yml'
+permissions:
+  contents: read
+
+jobs:
+  document-intents:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci && npm run android
+      - run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
+        working-directory: android
+      - name: Dar acceso al emulador a KVM
+        run: sudo chown "$(id -un)" /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: default
+          disable-animations: true
+          script: |
+            adb shell cmd connectivity airplane-mode enable
+            cd android && ./gradlew :app:connectedDebugAndroidTest || { adb logcat -d -s Capacitor:V Capacitor/Console:V DocumentInbox:V AndroidRuntime:E | tail -120; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Resultado-prueba-Android
+          path: android/app/build/reports/androidTests/connected/
+          if-no-files-found: ignore
