@@ -633,7 +633,7 @@ progress {
   color: #b8bbb4;
 }
 .night canvas {
-  filter: invert(0.88) hue-rotate(180deg);
+  filter: brightness(0.68);
 }
 .pdf-paper {
   position: relative;
@@ -816,13 +816,155 @@ progress {
 .reader-foot {
   animation: appear 0.16s ease-out;
 }
-.night .sheet {
-  background: #090a0c;
-  color: #bec2b7;
+.night .sheet .grid-surface {
+  filter: brightness(0.72);
 }
 @media (prefers-reduced-motion: reduce) {
   .reader-head,
   .reader-foot {
     animation: none;
   }
+}
+.reader-foot .tools {
+  margin: 0 0 5px;
+  padding: 0;
+  display: flex;
+  overflow: auto;
+  gap: 6px;
+}
+.reader-foot .chips button {
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-size: 12px;
+  padding: 7px 11px;
+}
+.reader-foot .row {
+  gap: 1px;
+  justify-content: space-between;
+}
+.reader-foot .row span {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.reader-foot .strip {
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+}
+.reader-foot .strip .thumb {
+  padding: 4px;
+  border-radius: 6px;
+}
+.frame-host iframe {
+  background: white;
+  border: 0;
+  display: block;
+  margin: auto;
+}
+.night .frame-host iframe,
+.night .slide-stage {
+  filter: brightness(0.72);
+}
+.slide-stage {
+  display: flex;
+  min-height: 100%;
+  align-items: center;
+  margin: auto;
+}
+.slide-image {
+  width: 100%;
+  color: black;
+  font-family: Calibri, sans-serif;
+  font-size: 16px;
+  line-height: normal;
+}
+.slide-image > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  stroke-width: 1;
+}
+.slide-image svg svg,
+.miniature svg svg {
+  width: revert;
+  height: revert;
+}
+.miniature {
+  font-family: Calibri, sans-serif;
+  color: black;
+}
+.speaker {
+  white-space: pre-line;
+  line-height: 1.6;
+  padding: 12px;
+}
+.book-cover {
+  max-width: 120px;
+  margin: auto;
+}
+.paper-slot {
+  margin-bottom: 12px;
+}
+.rendering {
+  position: absolute;
+  top: 40%;
+  align-self: center;
+  background: #122420ed;
+  border-radius: 20px;
+  padding: 10px 16px;
+  color: var(--mint);
+  pointer-events: none;
+}
+.prose pre {
+  position: relative;
+  background: #11171e;
+  border-radius: 12px;
+  padding: 42px 14px 16px;
+  margin: 12px 0;
+}
+.copy-block {
+  position: absolute;
+  top: 4px;
+  right: 10px;
+  color: var(--mint);
+}
+.copy-block::before {
+  content: "Copiar";
+}
+.prose .katex svg {
+  width: 100%;
+  height: 100%;
+}
+@media (max-width: 370px) {
+  .reader-foot .row button:not(.action) {
+    padding: 3px;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .reader-foot .tools {
+    margin: 0;
+  }
+  .reader-head,
+  .reader-foot {
+    padding-block: 3px;
+  }
+}
+
+.reader-foot .row span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 32%;
+}
+.reader-foot .row button {
+  flex-shrink: 0;
+}
+.reader-foot .strip .thumb.active {
+  border-color: var(--mint);
+}
+.prose img[alt="Diagrama Mermaid"] {
+  background: #f7f8fa;
+  border-radius: 8px;
+  padding: 12px;
+  margin: 16px auto;
 }

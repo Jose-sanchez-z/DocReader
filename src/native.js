@@ -45,9 +45,19 @@ export async function connect(open, back, report) {
             for (;;) {
               const { data } = await inbox.chunk();
               if (data === undefined) break;
-              chunks.push(Uint8Array.from(atob(data), (c) => c.charCodeAt(0)));
+              if (Uint8Array.fromBase64)
+                chunks.push(Uint8Array.fromBase64(data));
+              else {
+                const raw = atob(data),
+                  part = new Uint8Array(raw.length);
+                for (let i = 0; i < raw.length; i++)
+                  part[i] = raw.charCodeAt(i);
+                chunks.push(part);
+              }
             }
-            await open(new File(chunks, doc.name, { type: doc.mime || "" }));
+            const file = new File(chunks, doc.name, { type: doc.mime || "" });
+            chunks.length = 0;
+            await open(file);
           } catch (e) {
             report(e.message);
           }

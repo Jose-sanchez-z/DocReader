@@ -14,6 +14,9 @@ import java.io.*;
 @CapacitorPlugin(name = "DocumentInbox")
 public class DocumentInbox extends Plugin {
     private InputStream stream;
+    private static final long MAX_BYTES = 128L * 1024 * 1024;
+    private long transferred;
+    private final byte[] buffer = new byte[196608];
     void signal() { notifyListeners("available", new JSObject()); }
 
     @PluginMethod public void next(PluginCall call) {
@@ -39,6 +42,7 @@ public class DocumentInbox extends Plugin {
                 if (!path.startsWith(shared) || path.startsWith(shared+"Android/")) throw new IOException("Private file");
                 uri = Uri.fromFile(new File(path));
             } else throw new IOException("Unsupported scheme");
+            transferred = 0;
             stream = resolver.openInputStream(uri);
             if (stream == null) throw new IOException("Empty stream");
             result.put("name",name == null ? "Documento" : name);
@@ -47,8 +51,12 @@ public class DocumentInbox extends Plugin {
     }
     @PluginMethod public void chunk(PluginCall call) {
         try {
-            byte[] buffer = new byte[196608];
             int count = stream.read(buffer);
+            if (count > 0 && (transferred += count) > MAX_BYTES) {
+                closeStream();
+                call.reject("Archivo demasiado grande para el visor (128 MB).");
+                return;
+            }
             JSObject result = new JSObject();
             if (count < 0) closeStream();
             else result.put("data",Base64.encodeToString(buffer,0,count,Base64.NO_WRAP));

@@ -16,20 +16,23 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
-/** A separate, test-only package serving two generated, read-only documents. */
+/** A separate, test-only package serving generated, read-only documents. */
 public class SampleDocumentProvider extends ContentProvider {
     private static final String TXT = "/1";
+    private static final String CODE = "/3";
     private static final String PDF = "/2";
 
     @Override public boolean onCreate() { return true; }
 
     @Override public String getType(Uri uri) {
         if (TXT.equals(uri.getPath())) return "text/plain";
+        if (CODE.equals(uri.getPath())) return "application/octet-stream";
         if (PDF.equals(uri.getPath())) return "application/pdf";
         throw new IllegalArgumentException("Unknown sample");
     }
 
     private String name(Uri uri) {
+        if (CODE.equals(uri.getPath())) return "Muestra.kt";
         return getType(uri).equals("text/plain") ? "Apuntes.txt" : "Lectura.pdf";
     }
 
@@ -44,7 +47,9 @@ public class SampleDocumentProvider extends ContentProvider {
         if (!"r".equals(mode)) throw new FileNotFoundException("Read only");
         File file = new File(getContext().getCacheDir(), name(uri));
         try (FileOutputStream out = new FileOutputStream(file)) {
-            if (TXT.equals(uri.getPath())) {
+            if (CODE.equals(uri.getPath())) {
+                out.write("val ejemploFolio = 42".getBytes(StandardCharsets.UTF_8));
+            } else if (TXT.equals(uri.getPath())) {
                 out.write("Muestra de texto sin red".getBytes(StandardCharsets.UTF_8));
             } else {
                 PdfDocument doc = new PdfDocument();

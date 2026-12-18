@@ -40,16 +40,27 @@ export async function open(buffer) {
       const page = await pdf.getPage(i + 1);
       return (await page.getTextContent()).items.map((x) => x.str).join("");
     },
-    async draw(i, host, width, zoom) {
+    async draw(i, host, width, zoom, crop = false, thumbnail = false) {
       const page = await pdf.getPage(i + 1);
-      const scale = (width / page.getViewport({ scale: 1 }).width) * zoom;
-      const viewport = page.getViewport({ scale });
+      const full = page.getViewport({ scale: 1 });
+      const rect = crop
+        ? await bounds(page, full)
+        : [0, 0, full.width, full.height];
+      const scale = (width / rect[2]) * zoom;
+      const viewport = page.getViewport({
+        scale,
+        offsetX: -rect[0] * scale,
+        offsetY: -rect[1] * scale,
+      });
+      viewport.width = rect[2] * scale;
+      viewport.height = rect[3] * scale;
       const canvas = document.createElement("canvas"),
         layer = document.createElement("div");
       const ratio = Math.min(
         devicePixelRatio,
-        2,
-        Math.sqrt(12000000 / (viewport.width * viewport.height)),
+        thumbnail ? 1 : 2,
+        Math.sqrt(8000000 / (viewport.width * viewport.height)),
+        8192 / Math.max(viewport.width, viewport.height),
       );
       canvas.width = Math.ceil(viewport.width * ratio);
       canvas.height = Math.ceil(viewport.height * ratio);
@@ -65,6 +76,7 @@ export async function open(buffer) {
         viewport,
         transform: [ratio, 0, 0, ratio, 0, 0],
       }).promise;
+      if (thumbnail) return;
       await new pdfjs.TextLayer({
         textContentSource: page.streamTextContent(),
         container: layer,
@@ -72,4 +84,41 @@ export async function open(buffer) {
       }).render();
     },
   };
+}
+
+const cropCache = new WeakMap();
+async function bounds(page, full) {
+  if (cropCache.has(page)) return cropCache.get(page);
+  const scale = 360 / Math.max(full.width, full.height),
+    viewport = page.getViewport({ scale });
+  const canvas = document.createElement("canvas");
+  const w = (canvas.width = Math.ceil(viewport.width)),
+    h = (canvas.height = Math.ceil(viewport.height));
+  const ctx = canvas.getContext("2d");
+  await page.render({ canvasContext: ctx, viewport }).promise;
+  const pixels = ctx.getImageData(0, 0, w, h).data;
+  let l = w,
+    t = h,
+    r = 0,
+    b = 0;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      if (Math.min(pixels[i], pixels[i + 1], pixels[i + 2]) < 238) {
+        l = Math.min(x, l);
+        t = Math.min(y, t);
+        r = Math.max(x, r);
+        b = Math.max(y, b);
+      }
+    }
+  l = Math.max(0, l - 5);
+  t = Math.max(0, t - 5);
+  const box =
+    r - l < 10 || b - t < 10
+      ? [0, 0, full.width, full.height]
+      : [l, t, Math.min(w, r + 6) - l, Math.min(h, b + 6) - t].map(
+          (n) => n / scale,
+        );
+  cropCache.set(page, box);
+  return box;
 }

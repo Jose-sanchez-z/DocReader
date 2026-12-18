@@ -5,9 +5,8 @@ on:
     branches: [main]
     paths:
       - 'android/app/src/**'
-      - 'src/native.js'
-      - 'src/Reader.vue'
-      - 'src/App.vue'
+      - 'src/**'
+      - 'package-lock.json'
       - '.github/workflows/test-android.yml'
 permissions:
   contents: read
@@ -20,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
       - uses: actions/setup-java@v4
         with:

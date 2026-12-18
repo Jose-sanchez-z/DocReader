@@ -51,6 +51,16 @@ public class OpenDocumentTest {
             await(reader, "TXT inicial", "document.querySelector('.reader-title')?.textContent.includes('Apuntes.txt')"
                     + " && document.querySelector('article')?.textContent.includes('Muestra de texto sin red')");
 
+            Intent send = new Intent(Intent.ACTION_SEND)
+                    .setPackage("com.folio.reader")
+                    .setType("application/octet-stream")
+                    .putExtra(Intent.EXTRA_STREAM, Uri.parse("content://com.folio.reader.test.samples/3"))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            instrumentation.getTargetContext().startActivity(send);
+            await(reader, "Código compartido con MIME genérico",
+                    "document.querySelector('.reader-title')?.textContent.includes('Muestra.kt')"
+                    + " && document.querySelector('.cm-content')?.textContent.includes('ejemploFolio')");
+
             instrumentation.getTargetContext().startActivity(view("2", "application/pdf"));
             await(reader, "PDF en la actividad existente", "document.querySelector('.reader-title')?.textContent.includes('Lectura.pdf')"
                     + " && document.querySelector('.textLayer')?.textContent.includes('Muestra de PDF sin red')");

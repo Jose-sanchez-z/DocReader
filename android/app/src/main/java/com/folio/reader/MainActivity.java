@@ -22,8 +22,16 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void accept(Intent intent) {
-        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return;
-        Uri uri = intent.getData();
+        if (intent == null) return;
+        Uri uri;
+        if (Intent.ACTION_VIEW.equals(intent.getAction())) {
+            uri = intent.getData();
+        } else if (Intent.ACTION_SEND.equals(intent.getAction())) {
+            Object stream = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+            uri = stream instanceof Uri ? (Uri) stream : null;
+            if (uri == null && intent.getClipData() != null && intent.getClipData().getItemCount() > 0)
+                uri = intent.getClipData().getItemAt(0).getUri();
+        } else return;
         if (uri == null) return;
         synchronized (pending) { pending.add(uri); }
         PluginHandle handle = getBridge().getPlugin("DocumentInbox");

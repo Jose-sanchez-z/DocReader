@@ -21,7 +21,8 @@ import {
   Plus,
 } from "lucide-vue-next";
 import Reader from "./Reader.vue";
-import { types, loadReader } from "./readers/common";
+import { types, detect } from "./core/formats";
+import { loadReader } from "./core/ReaderFactory";
 import {
   listRecords,
   newRecord,
@@ -39,6 +40,7 @@ const records = ref([]),
   tab = ref("Biblioteca"),
   filter = ref("Todos"),
   query = ref("");
+const forcedPrivate = ref(false);
 const priv = ref(localStorage.getItem("folio-private") === "on"),
   dialog = ref(""),
   target = ref(),
@@ -111,54 +113,29 @@ async function closeDoc() {
   await nextTick();
   previous?.dispose?.();
 }
-async function extension(file, buffer) {
-  const ext = file.name.split(".").pop().toLowerCase();
-  if (Object.hasOwn(types, ext)) return ext;
-  const mime = file.type.split(";")[0];
-  const known = {
-    "application/pdf": "pdf",
-    "text/plain": "txt",
-    "text/csv": "csv",
-    "text/markdown": "md",
-    "application/json": "json",
-    "application/xml": "xml",
-    "text/xml": "xml",
-    "application/sql": "sql",
-    "application/vnd.ms-excel": "xls",
-    "application/epub+zip": "epub",
-  };
-  if (known[mime]) return known[mime];
-  const head = new Uint8Array(buffer, 0, Math.min(5, buffer.byteLength));
-  if (new TextDecoder().decode(head) === "%PDF-") return "pdf";
-  if (head[0] === 80 && head[1] === 75) {
-    const { default: Zip } = await import("jszip"),
-      zip = await Zip.loadAsync(buffer);
-    for (const [path, format] of [
-      ["word/document.xml", "docx"],
-      ["xl/workbook.xml", "xlsx"],
-      ["ppt/presentation.xml", "pptx"],
-      ["META-INF/container.xml", "epub"],
-    ])
-      if (zip.file(path)) return format;
-  }
-  throw new Error("Formato de archivo no compatible.");
-}
 async function open(file, destination) {
   if (!file) return;
   const ticket = ++opening;
-  const privateSession = priv.value;
+  const privateOnOpen = priv.value || /(^|\.)env(\.|$)/i.test(file.name);
   busy.value = true;
   dialog.value = "";
   try {
     if (model.value) await closeDoc();
+    if (file.size > 128 * 1024 ** 2)
+      throw Error(
+        "Archivo demasiado grande para la memoria del visor (128 MB).",
+      );
     const bytes = await file.arrayBuffer(),
-      ext = await extension(file, bytes);
+      ext = detect(file, bytes);
+    if (ticket !== opening) return;
+    const privateSession = privateOnOpen || ext === "env";
     const id = privateSession
       ? crypto.randomUUID()
       : Array.from(
           new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
           (n) => n.toString(16).padStart(2, "0"),
         ).join("");
+    if (ticket !== opening) return;
     const loaded = await loadReader(ext, bytes);
     if (ticket !== opening) {
       loaded.dispose?.();
@@ -188,6 +165,7 @@ async function open(file, destination) {
       loaded.dispose?.();
       return;
     }
+    forcedPrivate.value = privateSession && !priv.value;
     current.value = r;
     model.value = loaded;
   } catch (e) {
@@ -220,6 +198,11 @@ async function pin(r) {
   dialog.value = "";
 }
 function back() {
+  if (busy.value) {
+    ++opening;
+    busy.value = false;
+    return;
+  }
   if (dialog.value) {
     dialog.value = "";
     return;
@@ -269,10 +252,14 @@ watch(tab, () => {
     ref="reader"
     :model="model"
     :record="current"
-    :private-mode="priv"
+    :private-mode="priv || forcedPrivate"
     @save="schedule"
     @back="closeDoc"
-    @private="togglePrivate"
+    @private="
+      forcedPrivate
+        ? message('Esta sesión es privada por seguridad.')
+        : togglePrivate()
+    "
     @message="message"
   />
   <div v-else class="library">
