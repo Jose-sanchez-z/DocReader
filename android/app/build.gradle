@@ -1,7 +1,6 @@
 apply plugin: 'com.android.application'
 
 def buildNumber = (System.getenv("FOLIO_BUILD") ?: "0").toInteger()
-def signingPath = System.getenv("FOLIO_KEYSTORE")
 
 android {
     namespace "com.folio.reader"
@@ -19,19 +18,8 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    signingConfigs {
-        release {
-            if (signingPath) {
-                storeFile file(signingPath)
-                storePassword System.getenv("KEYSTORE_PASSWORD")
-                keyAlias System.getenv("KEY_ALIAS")
-                keyPassword System.getenv("KEY_PASSWORD")
-            }
-        }
-    }
     buildTypes {
         release {
-            signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
@@ -65,14 +53,4 @@ try {
     }
 } catch(Exception e) {
     logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
-}
-
-tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
-    doFirst {
-        for (String key : ['FOLIO_KEYSTORE', 'KEYSTORE_PASSWORD', 'KEY_ALIAS', 'KEY_PASSWORD', 'FOLIO_BUILD']) {
-            if (!System.getenv(key)) throw new GradleException("Falta ${key} para firmar la versión de distribución")
-        }
-        if (buildNumber <= 0 || buildNumber > 2098000000)
-            throw new GradleException("Número de compilación fuera de rango")
-    }
 }

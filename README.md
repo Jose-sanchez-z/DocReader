@@ -20,7 +20,7 @@ cd android
 ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
 ```
 
-El APK local queda en `android/app/build/outputs/apk/debug/app-debug.apk`. La clave de depuración puede cambiar entre equipos. Utiliza únicamente las versiones firmadas con la clave de distribución para instalaciones que deban conservarse.
+El APK local queda en `android/app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Lectura
 
@@ -47,24 +47,17 @@ Se conserva la base IndexedDB `Folio`, con almacenes `files` y `documents` e ide
 - EPUB sin DRM. El CSS y los recursos externos se restringen al contenido seguro y local. El PDF requiere una capa de texto para buscar o seleccionar. El recorte visual es reversible y no modifica el original.
 - Se rechazan archivos de más de 128 MiB y archivos ZIP con más de 15 000 entradas, más de 256 MiB declarados en total o partes individuales de más de 96 MiB. ZIP64 y archivos cifrados no se admiten. El límite no garantiza memoria suficiente en todos los teléfonos. Para código de más de cinco millones de caracteres se omite la gramática. Las búsquedas se limitan a 100 resultados.
 
-## Distribución y firma
+## Descargar el APK
 
-El workflow [Folio Android](.github/workflows/build-apk.yml) valida el proyecto en cada push. Para distribuir, ejecuta **Run workflow** desde **main**, con la opción de release activada. El trabajo publica como artefacto únicamente la APK de distribución una vez verificada la firma.
+Cada push o ejecución manual de [Folio Android](https://github.com/Jose-sanchez-z/DocReader/actions/workflows/build-apk.yml) genera un APK de prueba con la firma automática de depuración de Android. No requiere configurar credenciales de firma.
 
-Configura estos cuatro secretos de GitHub Actions en el repositorio. No los incluyas en el código ni en los registros.
+1. Inicia sesión en GitHub y abre la ejecución de **Folio Android** que quieras instalar.
+2. En **Artifacts**, descarga **Folio-APK**.
+3. Descomprime el ZIP y abre `app-debug.apk` en Android.
 
-| Secreto | Valor |
-| --- | --- |
-| KEYSTORE_BASE64 | Keystore de distribución codificado en Base64 |
-| KEYSTORE_PASSWORD | Contraseña del almacén |
-| KEY_ALIAS | Alias de la clave privada |
-| KEY_PASSWORD | Contraseña de la clave |
+Se conserva `com.folio.reader`. La ejecución N usa `versionCode = 2000000 + N` y `versionName = 2.0.N`.
 
-El script [release.sh](scripts/release.sh) utiliza un almacén temporal con permisos restringidos, lo elimina al terminar y compara la huella SHA-256 del certificado de la APK con la del alias. Guarda una copia segura de la clave original y comprueba que la huella coincida con la de las instalaciones existentes antes de la primera distribución. Para una compilación local firmada, define los cuatro secretos de forma segura en el entorno y un entero positivo `FOLIO_BUILD`, y ejecuta `bash scripts/release.sh` después de `npm run android`.
-
-Se conserva `com.folio.reader`. Para la ejecución N del workflow se genera `versionCode = 2000000 + N` y `versionName = 2.0.N`. Inicia una ejecución nueva para cada versión. Reintentar la misma ejecución reutiliza su número. Si se cambia de workflow, ajusta la base para superar la última versión distribuida.
-
-**Una clave distinta puede impedir actualizar la instalación anterior.** Las APK debug de runners anteriores pueden tener certificados distintos. En Google Play, la clave de subida también puede diferir de la de firma de la aplicación. Una desinstalación borra los datos locales. No desinstales una versión con datos importantes sin recuperar antes lo que necesites conservar.
+**Las firmas de depuración pueden cambiar entre ejecuciones.** Si Android rechaza la actualización, evita desinstalar Folio sin guardar antes tus datos. La desinstalación borra la biblioteca local, las citas y los favoritos.
 
 ## Validación
 
@@ -78,4 +71,4 @@ python tests/viewers.py
 
 Se pueden indicar `CHROMIUM` y `FOLIO_URL` para usar un navegador instalado y otro puerto local. Las pruebas generan documentos sintéticos, bloquean peticiones externas y comprueban contenido, estilos, navegación, reapertura y privacidad. Las pruebas no establecen equivalencia visual exacta con Microsoft Office.
 
-En un dispositivo o emulador con modo avión activado, ejecuta `./gradlew :app:connectedDebugAndroidTest` dentro de `android/`. El workflow de [pruebas Android](.github/workflows/test-android.yml) comprueba apertura inicial, código compartido, PDF y botón Atrás. Antes de publicar, comprueba en un teléfono los gestos de zoom, la rotación, los selectores externos y la actualización con dos APK consecutivas firmadas con la misma clave y un documento fijado.
+En un dispositivo o emulador con modo avión activado, ejecuta `./gradlew :app:connectedDebugAndroidTest` dentro de `android/`. El workflow de [pruebas Android](.github/workflows/test-android.yml) comprueba apertura inicial, código compartido, PDF y botón Atrás. Comprueba también en un teléfono los gestos de zoom, la rotación y los selectores externos.
